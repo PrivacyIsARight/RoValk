@@ -1,4 +1,5 @@
 import * as utilities from "../utilities.js";
+import { getRolimonsPlayerData } from "../csUserProfile.js";
 
 async function updateUserProfileValues(userId) {
   document.getElementById("totalValue")?.parentElement.parentElement.remove();
@@ -23,50 +24,29 @@ async function updateUserProfileValues(userId) {
     );
   }
 
-  const inventory = await utilities.getUserInventory(userId);
-  if (inventory) {
-    const rolimonsData = utilities.getRolimonsData();
-    let totalValue = 0;
-    let totalRAP = 0;
-    for (const item of inventory) {
-      let itemId = item.assetId ?? item.bundleId ?? item.itemTarget?.targetId;
-      let itemType =
-        item.assetId === undefined && (item.bundleId !== undefined || item.itemTarget?.targetId !== undefined)
-          ? 2
-          : utilities.getItemTypeFromAssetData(item);
-
-      if (itemId === undefined) {
-        continue;
-      }
-
-      const directItemData = utilities.getItemData(parseInt(itemId), itemType, rolimonsData);
-      if (!directItemData && item?.name) {
-        const nameMatch = utilities.findRolimonsEntryByName(item.name);
-        if (nameMatch?.id !== undefined) {
-          itemId = nameMatch.id;
-          itemType = rolimonsData?.bundles?.[nameMatch.id] !== undefined ? 2 : 1;
-        }
-      }
-
-      totalValue += utilities.getValueOrRAP(parseInt(itemId), itemType, rolimonsData);
-      totalRAP += utilities.getRAP(parseInt(itemId), itemType, rolimonsData);
-    }
-    const totalValueElement = document.getElementById("totalValue");
-    const totalRAPElement = document.getElementById("totalRAP");
-    if (totalValueElement && totalRAPElement) {
-      totalValueElement.innerText = utilities.commafy(totalValue) + " Value";
-      totalValueElement.title = "The total amount of value this player has in their inventory";
-      totalRAPElement.innerText = utilities.commafy(totalRAP) + " RAP";
-      totalRAPElement.title = "The total amount of RAP this player has in their inventory";
-    }
-  } else {
-    const totalValueElement = document.getElementById("totalValue");
-    const totalRAPElement = document.getElementById("totalRAP");
-    if (totalValueElement && totalRAPElement) {
+  const playerData = await getRolimonsPlayerData(userId);
+  const totalValueElement = document.getElementById("totalValue");
+  const totalRAPElement = document.getElementById("totalRAP");
+  if (totalValueElement && totalRAPElement) {
+    if (playerData?.playerPrivacyEnabled) {
       totalValueElement.innerText = "Private";
       totalValueElement.title = "This user's inventory is private so value cannot be detected";
       totalRAPElement.innerText = "Private";
       totalRAPElement.title = "This user's inventory is private so RAP cannot be detected";
+    } else if (
+      playerData?.success &&
+      Number.isFinite(playerData.value) &&
+      Number.isFinite(playerData.rap)
+    ) {
+      totalValueElement.innerText = utilities.commafy(playerData.value) + " Value";
+      totalValueElement.title = "The total amount of value this player has in their inventory";
+      totalRAPElement.innerText = utilities.commafy(playerData.rap) + " RAP";
+      totalRAPElement.title = "The total amount of RAP this player has in their inventory";
+    } else {
+      totalValueElement.innerText = "Unavailable";
+      totalValueElement.title = "Rolimons could not provide this user's value";
+      totalRAPElement.innerText = "Unavailable";
+      totalRAPElement.title = "Rolimons could not provide this user's RAP";
     }
   }
 }

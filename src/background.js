@@ -30,22 +30,27 @@ async function loadItemData(periodic) {
   return fresh;
 }
 
+// ... (previous lines)
+
 async function loadPlayerData(userId) {
-  const response = await fetch(`https://api.rolimons.com/players/v1/playerinfo/${userId}`, {
-    headers: { "From-Extension": true },
-  });
-  return response.ok ? response.json() : null;
+  try {
+    const response = await fetch(`https://api.rolimons.com/players/v1/playerinfo/${userId}`);
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (error) {
+    return null;
+  }
 }
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   let result;
   if (request === "getData" || request === "getDataPeriodic") {
     result = loadItemData(request === "getDataPeriodic");
-  } else if (request?.title === "getUserProfileData") {
-    result = loadPlayerData(request.userId);
   } else {
     return;
   }
+// ... (rest of file)
+
 
   result.then(sendResponse, (error) => {
     utilities.developerLog("RoValk data request failed", error);

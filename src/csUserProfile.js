@@ -5,6 +5,23 @@ import updateCatalogValues from "./features/catalogValues.js";
 import updateAssetsLinks from "./features/assetLinks.js";
 import updateUserProfileRoliBadges from "./features/userProfileRoliBadges.js";
 
+export async function getRolimonsPlayerData(userId) {
+  try {
+    console.log("RoValk debug: content script fetching player info for", userId);
+    const response = await fetch(`https://api.rolimons.com/players/v1/playerinfo/${userId}`);
+    if (!response.ok) {
+      console.log("RoValk debug: fetch failed with status", response.status);
+      return null;
+    }
+    const data = await response.json();
+    console.log("RoValk debug: content script got data", data);
+    return data;
+  } catch (error) {
+    console.log("RoValk debug: content script fetch error", error);
+    return null;
+  }
+}
+
 utilities.developerLog(
   `%c${utilities.getExtensionTitle()} v${chrome.runtime.getManifest().version} has started!`,
   "color: #0084DD",
@@ -12,8 +29,10 @@ utilities.developerLog(
 utilities.refreshData(update);
 
 async function update() {
+  console.log("RoValk debug: update function called", utilities.getPageType());
   if (utilities.getPageType() === "userProfile") {
     const userId = Number(location.pathname.match(/\/users\/(\d+)/)?.[1]);
+    console.log("RoValk debug: detected userProfile, userId:", userId);
     if (!userId) return;
     updateUserProfileValues(userId);
     updateUserProfileLinks(userId);
